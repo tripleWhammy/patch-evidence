@@ -92,7 +92,6 @@ one of those jobs on its own, one of the tools below may be the better choice.
 | [Vouch](https://github.com/mitchellh/vouch), [Good Egg](https://github.com/2ndSetAI/good-egg) | Your question is who may open a pull request, or how much to trust its author. | Your question is what the change does. |
 
 This comparison comes from each project's documentation, not from running the tools side by side.
-[Prior art](docs/prior-art.md) has the sources and the date they were read.
 
 ## Exit codes
 
@@ -109,7 +108,6 @@ This comparison comes from each project's documentation, not from running the to
 - [Privacy](docs/privacy.md)
 - [Evals](docs/evals.md)
 - [Security model](docs/security.md)
-- [Prior art](docs/prior-art.md)
 - [Contributing](CONTRIBUTING.md)
 - [Code of conduct](CODE_OF_CONDUCT.md)
 - [AI policy](AI_POLICY.md)

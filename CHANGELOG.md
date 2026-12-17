@@ -4,6 +4,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Removed
+
+- `docs/prior-art.md`. The comparison with other tools is in `README.md`.
+
 ## [0.1.0]
 
 ### Added

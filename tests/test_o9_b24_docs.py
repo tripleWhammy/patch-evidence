@@ -121,7 +121,7 @@ def test_o9_b24_readme_links_to_the_docs() -> None:
     targets = set(LINK.findall(_section(_text(README), "## Documentation")))
     for target in (*NEW_DOCS, "CONTRIBUTING.md", "SECURITY.md", "CHANGELOG.md", "LICENSE"):
         assert target in targets, f"README does not link to {target}"
-    for optional in ("docs/security.md", "docs/prior-art.md"):
+    for optional in ("docs/security.md",):
         if (ROOT / optional).is_file():
             assert optional in targets, f"README does not link to {optional}"
 
