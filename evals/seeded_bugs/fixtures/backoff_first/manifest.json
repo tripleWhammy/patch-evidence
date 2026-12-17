@@ -1,0 +1,4 @@
+{
+  "unit": "backoff.delay_seconds",
+  "description": "The exponent is off by one, so every delay below the cap is doubled."
+}

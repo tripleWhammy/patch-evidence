@@ -1,0 +1,4 @@
+{
+  "unit": "sequences.unique",
+  "description": "The result is sorted instead of keeping first-seen order."
+}

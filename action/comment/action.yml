@@ -1,0 +1,69 @@
+name: patch-evidence comment
+description: >-
+  Publish a patch-evidence report from a workflow_run workflow. Reads the artefact that the
+  patch-evidence-analyze workflow uploaded, treats it as hostile data, checks it against the head sha
+  of the analysed run, and upserts one pull request comment (or description section) and one check
+  run. Never runs code from the pull request.
+
+inputs:
+  artifact-dir:
+    description: >-
+      Folder holding the downloaded patch-evidence artefact. Keep it outside the workspace; the action
+      only hands it to the publisher, which reads it as data.
+    required: true
+  head-sha:
+    description: Head sha of the analysed workflow run (github.event.workflow_run.head_sha).
+    required: true
+  github-token:
+    description: Token with checks write and pull-requests write permissions.
+    required: true
+  publish:
+    description: Where the report goes, comment (a pull request comment) or description.
+    required: false
+    default: comment
+  json-url:
+    description: >-
+      https:// link shown as "Full JSON" in the published report, such as the analysed run's page.
+      Empty (the default) leaves the link out.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install patch-evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 -m venv "$RUNNER_TEMP/patch-evidence-comment-venv"
+        "$RUNNER_TEMP/patch-evidence-comment-venv/bin/python" -m pip install --no-cache-dir "$GITHUB_ACTION_PATH/../.."
+
+    - name: Publish the report
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        ARTIFACT_DIR: ${{ inputs.artifact-dir }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+        PUBLISH: ${{ inputs.publish }}
+        JSON_URL: ${{ inputs.json-url }}
+      run: |
+        set -euo pipefail
+        python="$RUNNER_TEMP/patch-evidence-comment-venv/bin/python"
+        args=(--repo "$GITHUB_REPOSITORY" --head-sha "$HEAD_SHA")
+        if [ -n "$JSON_URL" ]; then
+          args+=(--json-url "$JSON_URL")
+        fi
+        # -I keeps the working directory and PYTHON* variables off the import path. The step ends
+        # with the module's exit code: 0 published, 1 rejected or GitHub failed, 2 bad arguments.
+        case "$PUBLISH" in
+          comment)
+            exec "$python" -I -m patch_evidence.comment --artifact-dir "$ARTIFACT_DIR" "${args[@]}"
+            ;;
+          description)
+            exec "$python" -I -m patch_evidence.description --artifact-dir "$ARTIFACT_DIR" "${args[@]}"
+            ;;
+          *)
+            echo "patch-evidence comment: publish must be comment or description, got '$PUBLISH'" >&2
+            exit 2
+            ;;
+        esac

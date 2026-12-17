@@ -1,0 +1,18 @@
+# The repository's About box. The owner sets these on GitHub by hand (or with the Settings app);
+# nothing here is applied automatically.
+repository:
+  name: patch-evidence
+  description: >-
+    Runs a Python pull request's tests and code on base and head and reports the evidence:
+    fail-to-pass tests, changed-line coverage, mutants, behaviour changes.
+  homepage: https://github.com/tripleWhammy/patch-evidence/blob/main/docs/quickstart.md
+  topics:
+    - pull-requests
+    - code-review
+    - pytest
+    - python
+    - mutation-testing
+    - test-coverage
+    - differential-testing
+    - github-actions
+    - continuous-integration

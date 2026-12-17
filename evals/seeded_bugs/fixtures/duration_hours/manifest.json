@@ -1,0 +1,4 @@
+{
+  "unit": "durations.clock_text",
+  "description": "Minutes are no longer reduced modulo 60 once there is a full hour."
+}

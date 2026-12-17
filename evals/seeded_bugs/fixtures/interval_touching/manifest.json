@@ -1,0 +1,4 @@
+{
+  "unit": "intervals.overlaps",
+  "description": "Half-open intervals that only touch are now reported as overlapping."
+}

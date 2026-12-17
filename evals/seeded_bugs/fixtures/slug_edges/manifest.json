@@ -1,0 +1,4 @@
+{
+  "unit": "slugs.slugify",
+  "description": "Leading and trailing hyphens are no longer stripped."
+}

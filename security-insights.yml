@@ -1,0 +1,38 @@
+# Security Insights v2.2.0: https://github.com/ossf/security-insights
+header:
+  schema-version: 2.2.0
+  last-updated: "2026-12-09"
+  last-reviewed: "2026-12-09"
+  url: https://github.com/tripleWhammy/patch-evidence/blob/main/security-insights.yml
+
+project:
+  name: patch-evidence
+  administrators:
+    - name: tripleWhammy
+      primary: true
+  repositories:
+    - name: patch-evidence
+      comment: The main repository.
+      url: https://github.com/tripleWhammy/patch-evidence
+  vulnerability-reporting:
+    reports-accepted: true
+    bug-bounty-available: false
+    policy: https://github.com/tripleWhammy/patch-evidence/blob/main/SECURITY.md
+
+repository:
+  url: https://github.com/tripleWhammy/patch-evidence
+  status: active
+  accepts-change-request: true
+  accepts-automated-change-request: true
+  core-team:
+    - name: tripleWhammy
+      primary: true
+  license:
+    url: https://github.com/tripleWhammy/patch-evidence/blob/main/LICENSE
+    expression: Apache-2.0
+  security:
+    assessments:
+      self:
+        comment: >-
+          No independent assessment has been done. docs/security.md describes the threat model
+          and the sandbox.

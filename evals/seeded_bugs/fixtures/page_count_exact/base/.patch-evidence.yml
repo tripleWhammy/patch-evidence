@@ -1,0 +1,7 @@
+version: 1
+budget:
+  total_minutes: 2
+  mutation:
+    max_mutants: 10
+  differential:
+    max_examples: 100

@@ -1,0 +1,4 @@
+{
+  "unit": "shapes.Rect.contains",
+  "description": "Points on the right and top edges are no longer inside the rectangle."
+}

@@ -1,0 +1,36 @@
+# The untrusted side of patch-evidence. It runs the pull request's code (inside the container
+# sandbox) with a read-only token and no secret, and uploads the report as an artefact. The
+# patch-evidence-comment workflow picks the artefact up and treats everything in it as hostile.
+name: patch-evidence-analyze
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Pinned to a patch-evidence commit; a release re-pins this sha.
+      - uses: tripleWhammy/patch-evidence/action/analyze@85945935f4183cc5e6208d30c3ca37462d22f1a8 # unreleased
+        with:
+          base: ${{ github.event.pull_request.base.sha }}
+          head: ${{ github.event.pull_request.head.sha }}
+          out: ${{ runner.temp }}/patch-evidence-out
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: patch-evidence
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/patch-evidence-out/evidence.json
+            ${{ runner.temp }}/patch-evidence-out/evidence.md
+            ${{ runner.temp }}/patch-evidence-out/pr_number

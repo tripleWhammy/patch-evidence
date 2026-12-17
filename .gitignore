@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+.env
+.env.*
+*.pem
+*.key
+.mypy_cache/
+.hypothesis/
+patch-evidence-out/

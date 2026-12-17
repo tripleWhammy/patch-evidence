@@ -1,0 +1,4 @@
+{
+  "unit": "access.can_edit",
+  "description": "An owner can now edit a locked document."
+}

@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tripleWhammy/patch-evidence/schema/evidence/v1",
+  "title": "Patch Evidence report, version 1",
+  "type": "object",
+  "required": [
+    "schema",
+    "repo",
+    "pr",
+    "base_sha",
+    "head_sha",
+    "tool",
+    "seed",
+    "budget",
+    "summary",
+    "checks",
+    "vouch",
+    "report_digest"
+  ],
+  "properties": {
+    "schema": {"const": "https://github.com/tripleWhammy/patch-evidence/schema/evidence/v1"},
+    "repo": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", "maxLength": 200},
+    "pr": {"type": ["integer", "null"], "minimum": 1},
+    "base_sha": {"$ref": "#/$defs/sha"},
+    "head_sha": {"$ref": "#/$defs/sha"},
+    "tool": {
+      "type": "object",
+      "required": ["name", "version", "adapters"],
+      "properties": {
+        "name": {"const": "patch-evidence"},
+        "version": {"type": "string", "minLength": 1, "maxLength": 64},
+        "adapters": {"type": "object", "additionalProperties": {"type": "string", "maxLength": 64}}
+      }
+    },
+    "seed": {"type": "integer"},
+    "sandbox": {"enum": ["container", "none"]},
+    "budget": {
+      "type": "object",
+      "required": ["total_minutes", "used_seconds"],
+      "properties": {
+        "total_minutes": {"type": "number", "exclusiveMinimum": 0},
+        "used_seconds": {"type": "integer", "minimum": 0}
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["status", "headline"],
+      "properties": {
+        "status": {"$ref": "#/$defs/status"},
+        "headline": {"type": "string", "maxLength": 300}
+      }
+    },
+    "checks": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {"$ref": "#/$defs/check"}
+    },
+    "vouch": {
+      "type": "object",
+      "required": ["present"],
+      "properties": {
+        "present": {"type": "boolean"},
+        "author": {"type": "string", "maxLength": 100},
+        "status": {"enum": ["vouched", "denounced", "unknown"]}
+      }
+    },
+    "truncated": {"type": "boolean"},
+    "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+  },
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "status": {"enum": ["pass", "warn", "fail", "skipped", "error"]},
+    "text": {"type": "string", "maxLength": 500},
+    "count": {"type": "integer", "minimum": 0},
+    "ids": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+    "check": {
+      "type": "object",
+      "required": ["id", "status", "evidence"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z_]+\\.[a-z_]+$", "maxLength": 64},
+        "status": {"$ref": "#/$defs/status"},
+        "duration_ms": {"type": "integer", "minimum": 0},
+        "evidence": {
+          "type": "object",
+          "properties": {
+            "reason": {"$ref": "#/$defs/text"},
+            "truncated": {"type": "boolean"},
+            "fail_on": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "new_test_failures",
+                  "pre_pass_tests",
+                  "changed_line_coverage_below",
+                  "mutation_score_below"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "fail"}}, "required": ["status"]},
+          "then": {"properties": {"evidence": {"required": ["fail_on"], "properties": {"fail_on": {"minItems": 1}}}}}
+        },
+        {
+          "if": {"properties": {"id": {"const": "diff.units"}}, "required": ["id"]},
+          "then": {
+            "properties": {
+              "evidence": {
+                "properties": {
+                  "files": {"$ref": "#/$defs/count"},
+                  "units": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["file", "name", "kind", "lines"],
+                      "properties": {
+                        "file": {"$ref": "#/$defs/text"},
+                        "name": {"$ref": "#/$defs/text"},
+                        "kind": {"enum": ["function", "method"]},
+                        "lines": {"$ref": "#/$defs/range"}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"id": {"const": "tests.delta"}}, "required": ["id"]},
+          "then": {
+            "properties": {
+              "evidence": {
+                "properties": {
+                  "new_failures": {"$ref": "#/$defs/ids"},
+                  "fixed": {"$ref": "#/$defs/ids"},
+                  "flaky": {"$ref": "#/$defs/ids"},
+                  "added": {"$ref": "#/$defs/count"},
+                  "removed": {"$ref": "#/$defs/count"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"id": {"const": "tests.fail_to_pass"}}, "required": ["id"]},
+          "then": {
+            "properties": {
+              "evidence": {
+                "properties": {
+                  "tests": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["id", "verdict"],
+                      "properties": {
+                        "id": {"$ref": "#/$defs/text"},
+                        "verdict": {"enum": ["valid", "pre_pass", "broken", "error"]}
+                      }
+                    }
+                  },
+                  "valid": {"$ref": "#/$defs/count"},
+                  "pre_pass": {"$ref": "#/$defs/count"},
+                  "broken": {"$ref": "#/$defs/count"},
+                  "error": {"$ref": "#/$defs/count"},
+                  "unchanged": {"$ref": "#/$defs/count"},
+                  "files": {"$ref": "#/$defs/ids"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"id": {"const": "coverage.changed_lines"}}, "required": ["id"]},
+          "then": {
+            "properties": {
+              "evidence": {
+                "properties": {
+                  "percent": {"type": "number", "minimum": 0, "maximum": 100},
+                  "changed": {"$ref": "#/$defs/count"},
+                  "covered": {"$ref": "#/$defs/count"},
+                  "uncovered": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["file", "lines"],
+                      "properties": {
+                        "file": {"$ref": "#/$defs/text"},
+                        "lines": {"$ref": "#/$defs/range"}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"id": {"const": "mutation.changed_lines"}}, "required": ["id"]},
+          "then": {
+            "properties": {
+              "evidence": {
+                "properties": {
+                  "candidates": {"$ref": "#/$defs/count"},
+                  "total": {"$ref": "#/$defs/count"},
+                  "killed": {"$ref": "#/$defs/count"},
+                  "survived": {"$ref": "#/$defs/count"},
+                  "timeout": {"$ref": "#/$defs/count"},
+                  "score": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+                  "mutants": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["file", "line", "column", "operator", "result"],
+                      "properties": {
+                        "file": {"$ref": "#/$defs/text"},
+                        "line": {"type": "integer", "minimum": 1},
+                        "column": {"$ref": "#/$defs/count"},
+                        "operator": {"$ref": "#/$defs/text"},
+                        "result": {"enum": ["killed", "survived", "timeout"]}
+                      }
+                    }
+                  },
+                  "survivors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["file", "line", "operator"],
+                      "properties": {
+                        "file": {"$ref": "#/$defs/text"},
+                        "line": {"type": "integer", "minimum": 1},
+                        "operator": {"$ref": "#/$defs/text"}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"id": {"const": "differential.behaviour"}}, "required": ["id"]},
+          "then": {
+            "properties": {
+              "evidence": {
+                "properties": {
+                  "compared": {"$ref": "#/$defs/count"},
+                  "diverged": {"$ref": "#/$defs/count"},
+                  "skipped": {"$ref": "#/$defs/count"},
+                  "units": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["name", "outcome", "diverged", "examples"],
+                      "properties": {
+                        "name": {"$ref": "#/$defs/text"},
+                        "outcome": {"enum": ["diverged", "same", "skipped"]},
+                        "diverged": {"type": "boolean"},
+                        "reason": {"$ref": "#/$defs/text"},
+                        "examples": {
+                          "type": "array",
+                          "maxItems": 3,
+                          "items": {
+                            "type": "object",
+                            "required": ["input", "base", "head"],
+                            "properties": {
+                              "input": {"$ref": "#/$defs/text"},
+                              "base": {"$ref": "#/$defs/text"},
+                              "head": {"$ref": "#/$defs/text"}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "range": {
+      "type": "array",
+      "prefixItems": [{"type": "integer", "minimum": 1}, {"type": "integer", "minimum": 1}],
+      "minItems": 2,
+      "maxItems": 2
+    }
+  }
+}

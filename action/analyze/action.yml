@@ -1,0 +1,103 @@
+name: patch-evidence analyze
+description: >-
+  Run patch-evidence on a pull request. The pull request's code runs only inside the digest-pinned
+  container sandbox. Writes evidence.json, evidence.md and pr_number to the out folder for the
+  workflow to upload. Works on pull_request events, with a read-only token and no secret.
+
+inputs:
+  base:
+    description: Base revision of the pull request, as a commit sha.
+    required: true
+  head:
+    description: Head revision of the pull request, as a commit sha.
+    required: true
+  config:
+    description: >-
+      Config file to use. Empty (the default) reads the base revision's file, so a pull request
+      cannot change its own rules.
+    required: false
+    default: ""
+  image:
+    description: >-
+      Container image of the sandbox. Empty (the default) builds this action's Dockerfile as
+      patch-evidence-sandbox:local.
+    required: false
+    default: ""
+  out:
+    description: Folder the report files are written to.
+    required: false
+    default: patch-evidence-out
+
+runs:
+  using: composite
+  steps:
+    - name: Record the pull request number
+      shell: bash
+      env:
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        OUT: ${{ inputs.out }}
+      run: |
+        set -euo pipefail
+        if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+          echo "patch-evidence analyze runs on pull_request events only: no pull request number" >&2
+          exit 1
+        fi
+        mkdir -p -- "$OUT"
+        printf '%s\n' "$PR_NUMBER" > "$OUT/pr_number"
+
+    - name: Install patch-evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 -m venv "$RUNNER_TEMP/patch-evidence-venv"
+        "$RUNNER_TEMP/patch-evidence-venv/bin/python" -m pip install --no-cache-dir "$GITHUB_ACTION_PATH/../.."
+
+    - name: Build the sandbox image
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+      run: |
+        set -euo pipefail
+        if [ -n "$IMAGE" ]; then
+          echo "Using the given sandbox image; nothing to build."
+          exit 0
+        fi
+        docker build \
+          -f "$GITHUB_ACTION_PATH/Dockerfile" \
+          --build-arg "UID=$(id -u)" \
+          -t patch-evidence-sandbox:local \
+          "$GITHUB_ACTION_PATH/../.."
+
+    - name: Run patch-evidence
+      shell: bash
+      env:
+        BASE_SHA: ${{ inputs.base }}
+        HEAD_SHA: ${{ inputs.head }}
+        CONFIG: ${{ inputs.config }}
+        IMAGE: ${{ inputs.image }}
+        OUT: ${{ inputs.out }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        set -euo pipefail
+        image="${IMAGE:-patch-evidence-sandbox:local}"
+        config_args=()
+        if [ -n "$CONFIG" ]; then
+          config_args=(--config "$CONFIG")
+        fi
+        status=0
+        "$RUNNER_TEMP/patch-evidence-venv/bin/patch-evidence" run \
+          --base "$BASE_SHA" \
+          --head "$HEAD_SHA" \
+          --out "$OUT" \
+          --repo "$GITHUB_REPOSITORY" \
+          --pr "$PR_NUMBER" \
+          --sandbox container \
+          --sandbox-image "$image" \
+          "${config_args[@]}" || status=$?
+        # Exit code 1 is a fail_on verdict: it travels in the report and the comment workflow
+        # shows it as a check run. Any other non-zero code is an error and fails the step.
+        if [ "$status" -eq 1 ]; then
+          echo "patch-evidence reported a fail_on verdict; see the report."
+          exit 0
+        fi
+        exit "$status"

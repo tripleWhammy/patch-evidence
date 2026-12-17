@@ -1,0 +1,4 @@
+{
+  "unit": "pricing.discounted",
+  "description": "A discount above 100 percent is no longer clamped and gives a negative price."
+}

@@ -1,0 +1,20 @@
+# Changelog
+
+This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+## [0.1.0]
+
+### Added
+
+- `patch-evidence run`, which checks a head revision against its base, plus `patch-evidence render`
+  and `patch-evidence explain`.
+- Checks for changed units, test changes, fail-to-pass tests, changed-line coverage, mutation of
+  changed lines and differences in behaviour, for Python and pytest.
+- `evidence.json` with a digest of its content, a short `evidence.md` and SARIF output.
+- `.patch-evidence.yml`, read from the base revision, with `fail_on` rules.
+- A container sandbox for the analysed code.
+- Two GitHub actions with example workflows: one analyses a pull request, one publishes the
+  report as a comment or in the description.
+- Two evals: seeded bugs and historical replay.

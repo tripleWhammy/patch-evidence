@@ -1,0 +1,4 @@
+{
+  "unit": "pagination.page_count",
+  "description": "A total that is an exact multiple of the page size gets one page too many."
+}
