@@ -4,6 +4,17 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.1]
+
+### Fixed
+
+- A mutant now counts as killed only when a test that passed on the unchanged head fails, or can no
+  longer be collected. In 0.1.0 a test that always failed counted as catching every mutant it
+  covered, so the mutation score could be too high, up to 100. Scores from 0.1.0 for a head with
+  failing tests should be measured again.
+- When the tests cannot be started for a mutant, the mutation check is an error. It counted as a
+  kill.
+
 ### Removed
 
 - `docs/prior-art.md`. The comparison with other tools is in `README.md`.

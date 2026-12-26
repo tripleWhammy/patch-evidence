@@ -11,7 +11,7 @@ abstract: >-
   projects tested with pytest.
 repository-code: https://github.com/tripleWhammy/patch-evidence
 license: Apache-2.0
-version: 0.1.0
+version: 0.1.1
 keywords:
   - pull requests
   - code review

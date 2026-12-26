@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Literal
 
 from patch_evidence import treefs
-from patch_evidence.adapters.base import RunContext, time_left
+from patch_evidence.adapters.base import Outcome, RunContext, time_left
 from patch_evidence.adapters.python import mutate
 from patch_evidence.adapters.python import tests as suite
 from patch_evidence.adapters.python.mutate import Mutant
@@ -39,6 +39,26 @@ def _restore(ctx: RunContext, file: str, original: bytes) -> None:
         treefs.write_bytes(ctx.head_tree, file, original)
 
 
+def _broke(before: Mapping[str, Outcome], after: Mapping[str, Outcome]) -> bool:
+    """Whether a test that passed on the unmutated head fails, or can no longer be collected.
+
+    A module or class that pytest cannot collect is reported under its own id (``tests.test_calc``
+    or ``tests.test_calc::TestAdd``), not under the ids of the tests in it. It counts when a test
+    in it passed before.
+    """
+    passed = {test_id for test_id, outcome in before.items() if outcome == "pass"}
+    for test_id, outcome in after.items():
+        if outcome not in ("fail", "error"):
+            continue
+        if test_id in passed:
+            return True
+        if test_id not in before:
+            inside = test_id.replace("::", ".") + "."
+            if any(known.replace("::", ".").startswith(inside) for known in passed):
+                return True
+    return False
+
+
 def run_mutant(
     ctx: RunContext, mutant: Mutant, tests: Collection[str], timeout: float
 ) -> MutantResult:
@@ -55,10 +75,16 @@ def run_mutant(
         )
     finally:
         _restore(ctx, mutant.file, original)
-    if not run.ran:
-        return "timeout" if run.reason == "timeout" else "killed"
-    broke = any(outcome in ("fail", "error") for outcome in run.outcomes.values())
-    return "killed" if broke else "survived"
+    if run.reason == "timeout":
+        return "timeout"
+    if run.reason == suite.NOT_STARTED:
+        raise RuntimeError(f"the tests could not start: {run.reason}")
+    head_run = ctx.shared.head_run
+    before: Mapping[str, Outcome] = head_run.outcomes if head_run else {}
+    if run.ran:
+        return "killed" if _broke(before, run.outcomes) else "survived"
+    # The mutant stopped pytest before it could report, which it did on the unmutated head.
+    return "killed" if "pass" in before.values() else "survived"
 
 
 def summarise(

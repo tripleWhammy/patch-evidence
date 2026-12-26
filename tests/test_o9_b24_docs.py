@@ -268,8 +268,9 @@ def test_o9_b24_changelog_has_the_first_version() -> None:
     text = _text("CHANGELOG.md")
     second_level = [line for line in text.splitlines() if line.startswith("## ")]
     assert second_level[0] == "## [Unreleased]"
-    assert re.fullmatch(r"## \[0\.1\.0\]( - \d{4}-\d{2}-\d{2})?", second_level[1]), second_level
-    entry = _section(text, second_level[1])
+    first = second_level[-1]
+    assert re.fullmatch(r"## \[0\.1\.0\]( - \d{4}-\d{2}-\d{2})?", first), second_level
+    entry = _section(text, first)
     assert "### Added" in entry.splitlines()
     bullets = [line for line in entry.splitlines() if line.startswith("- ")]
     assert len(bullets) >= 5

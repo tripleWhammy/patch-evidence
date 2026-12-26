@@ -35,6 +35,8 @@ afterwards.
   Over the cap, a seeded sample is taken, so one seed picks the same mutants.
 - Each mutant runs only the tests whose coverage context covers its line. A mutant with no covering
   test counts as survived without a run.
+- A mutant is killed only when a test that passed on the unchanged head fails, or can no longer be
+  collected. A test that already failed there decides nothing.
 - The per-mutant timeout is three times the covering tests' base time, at least 10 seconds. A
   `timeout` counts as neither killed nor survived.
 - The score is `killed / (killed + survived)` as a percentage, and `null` when that sum is 0.

@@ -26,6 +26,7 @@ VENV_DIR = ".patch-evidence-venv"
 RESULT_DIR = ".patch-evidence"
 RESULT_FILE = f"{RESULT_DIR}/junit.xml"
 MAX_LISTED = 50
+NOT_STARTED = "the result folder could not be prepared"
 TOOL_PACKAGES: tuple[str, ...] = ("patch_evidence", "coverage")
 
 
@@ -123,7 +124,7 @@ def run_suite(
         treefs.makedirs(tree, RESULT_DIR)
         treefs.remove(tree, RESULT_FILE)
     except OSError:
-        return SuiteRun({}, ran=False, reason="no result file")
+        return SuiteRun({}, ran=False, reason=NOT_STARTED)
     argv = [
         *command,
         *select,
