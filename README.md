@@ -4,7 +4,7 @@ patch-evidence runs the code and the tests of a pull request's base and head rev
 what it measured, with no model in the loop. It is for maintainers of Python projects tested with
 pytest who want evidence about a change before they review it.
 
-Status: alpha. The latest release is 0.1.1. Python and pytest only.
+Status: alpha. The latest release is 0.1.2. Python and pytest only.
 
 ## What is patch-evidence?
 

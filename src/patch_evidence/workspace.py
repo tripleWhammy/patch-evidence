@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
 import subprocess
 import tempfile
 from collections.abc import Generator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -55,20 +57,28 @@ def repo_slug(repo: Path) -> str:
     return f"local/{name}"
 
 
+_TMP_PREFIX = "patch-evidence-"
+_TREE = "tree"
+_OWN_FOLDER = re.compile(re.escape(_TMP_PREFIX) + r"[a-z0-9_]{8}")  # as tempfile names it
+
+
 @contextmanager
 def worktree(repo: Path, sha: str) -> Generator[Path]:
     """A detached checkout of ``sha`` in a temporary folder, removed afterwards."""
-    with tempfile.TemporaryDirectory(prefix="patch-evidence-") as tmp:
-        path = Path(tmp) / "tree"
+    with tempfile.TemporaryDirectory(prefix=_TMP_PREFIX) as tmp:
+        path = Path(tmp) / _TREE
         prune(repo)
         git(repo, "worktree", "add", "--detach", "--quiet", str(path), sha)
         try:
             yield path
         finally:
             try:
-                git(repo, "worktree", "remove", "--force", str(path))
+                _forget(repo, path)
             except GitError:
-                git(repo, "worktree", "prune")
+                # Git refuses a checkout whose .git file is gone or damaged, but not a missing one.
+                shutil.rmtree(path, ignore_errors=True)
+                with suppress(GitError):
+                    _forget(repo, path)
 
 
 @dataclass(frozen=True)
@@ -233,5 +243,24 @@ def read_at(repo: Path, sha: str, path: str) -> str | None:
     return _git_bytes(repo, "cat-file", "blob", oid).decode("utf-8", errors="replace")
 
 
+def _forget(repo: Path, path: Path) -> None:
+    # Forced twice: a run killed during `git worktree add` leaves its entry locked.
+    git(repo, "worktree", "remove", "--force", "--force", str(path))
+
+
 def prune(repo: Path) -> None:
-    git(repo, "worktree", "prune")
+    """Forget the worktrees that killed runs of this tool left behind, and no others.
+
+    Not `git worktree prune`: that drops every entry whose folder is missing, such as one on an
+    unmounted disk, and can delete an entry that another process is still creating.
+    """
+    for line in _git_bytes(repo, "worktree", "list", "--porcelain").split(b"\n"):
+        if not line.startswith(b"worktree "):
+            continue
+        path = Path(os.fsdecode(line.removeprefix(b"worktree ")))
+        if path.name != _TREE or _OWN_FOLDER.fullmatch(path.parent.name) is None:
+            continue
+        # A live run makes the temporary folder before the entry, so a missing one means it ended.
+        if not path.parent.exists():
+            with suppress(GitError):  # another run may have removed it first
+                _forget(repo, path)

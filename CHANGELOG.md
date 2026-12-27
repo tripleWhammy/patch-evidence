@@ -4,6 +4,14 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.2]
+
+### Fixed
+
+- A run no longer calls `git worktree prune` on the repository it analyses. It removes only the
+  worktrees this tool made. Before, it also dropped any other worktree whose folder was missing,
+  for example on an unmounted disk, and could delete one that another process was still creating.
+
 ## [0.1.1]
 
 ### Fixed

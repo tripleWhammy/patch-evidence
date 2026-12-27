@@ -463,9 +463,9 @@ def test_o9_b06_read_at_keeps_line_endings_and_replaces_bad_bytes(tmp_path: Path
 
 def test_o9_b06_prune_forgets_a_worktree_whose_folder_is_gone(tmp_path: Path) -> None:
     repo = make_repo(tmp_path, {"a.py": "x = 1\n"}, {"a.py": "x = 2\n"})
-    stale = tmp_path / "stale"
+    stale = tmp_path / "patch-evidence-ab12_xyz" / "tree"  # as `worktree` names its own
     git(repo, "worktree", "add", "--detach", "--quiet", str(stale), sha(repo, "main"))
-    shutil.rmtree(stale)
+    shutil.rmtree(stale.parent)
     assert len(git(repo, "worktree", "list").splitlines()) == 2
 
     prune(repo)
@@ -476,9 +476,9 @@ def test_o9_b06_prune_forgets_a_worktree_whose_folder_is_gone(tmp_path: Path) ->
 
 def test_o9_b06_worktree_prunes_what_a_killed_run_left_behind(tmp_path: Path) -> None:
     repo = make_repo(tmp_path, {"a.py": "x = 1\n"}, {"a.py": "x = 2\n"})
-    stale = tmp_path / "stale"
+    stale = tmp_path / "patch-evidence-ab12_xyz" / "tree"  # as `worktree` names its own
     git(repo, "worktree", "add", "--detach", "--quiet", str(stale), sha(repo, "main"))
-    shutil.rmtree(stale)
+    shutil.rmtree(stale.parent)
 
     with worktree(repo, sha(repo, "pr")) as tree:
         assert (tree / "a.py").read_text(encoding="utf-8") == "x = 2\n"
